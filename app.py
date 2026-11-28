@@ -1,0 +1,107 @@
+import streamlit as st
+import pandas as pd
+from datetime import datetime
+
+# ===== Page Configuration =====
+st.set_page_config(page_title="White Lion Ops", page_icon="🦁", layout="wide")
+
+st.title("🦁 White Lion - Ops Dashboard")
+st.markdown("*Demo Mode: This data is temporary and will reset on refresh.*")
+
+# --- Setup Session State (To store data temporarily in the browser) ---
+if 'content_data' not in st.session_state:
+    st.session_state.content_data = []
+if 'leads_data' not in st.session_state:
+    st.session_state.leads_data = []
+if 'sales_data' not in st.session_state:
+    st.session_state.sales_data = []
+
+# ===== Tabs =====
+tab_content, tab_leads, tab_sales = st.tabs(["Content", "Leads", "Sales"])
+
+# --- 1. Content Tab ---
+with tab_content:
+    st.header("Content Management")
+    
+    with st.form("add_content_form", clear_on_submit=True):
+        st.subheader("Add New Content")
+        c_title = st.text_input("Content Title")
+        c_type = st.selectbox("Type", ["Short", "Long-form", "Teaser", "Post"])
+        c_status = st.selectbox("Status", ["Idea", "In Production", "Pending Approval", "Ready to Publish", "Published"])
+        submit_content = st.form_submit_button("Save Content")
+        
+        if submit_content and c_title:
+            new_id = f"C{int(datetime.now().timestamp())}"
+            date_str = datetime.now().strftime("%Y-%m-%d")
+            st.session_state.content_data.append({
+                "ID": new_id, "Title": c_title, "Type": c_type, "Status": c_status, "Date": date_str
+            })
+            st.success("Content added successfully!")
+
+    st.subheader("Content Table")
+    if st.session_state.content_data:
+        df_content = pd.DataFrame(st.session_state.content_data)
+        st.dataframe(df_content, use_container_width=True)
+        st.bar_chart(df_content["Status"].value_counts())
+    else:
+        st.info("No content recorded yet. Add content above.")
+
+# --- 2. Leads Tab ---
+with tab_leads:
+    st.header("Leads & Inquiries")
+    
+    with st.form("add_lead_form", clear_on_submit=True):
+        st.subheader("Add New Lead")
+        l_name = st.text_input("Client Name")
+        l_phone = st.text_input("Phone Number")
+        l_source = st.selectbox("Source", ["TikTok", "Instagram", "YouTube", "Facebook", "X", "WhatsApp"])
+        l_status = st.selectbox("Status", ["New Contact", "Quote Sent", "Approved", "Rejected"])
+        submit_lead = st.form_submit_button("Save Lead")
+        
+        if submit_lead and l_name and l_phone:
+            new_id = f"L{int(datetime.now().timestamp())}"
+            date_str = datetime.now().strftime("%Y-%m-%d")
+            st.session_state.leads_data.append({
+                "ID": new_id, "Name": l_name, "Source": l_source, "Phone": l_phone, "Status": l_status, "Date": date_str
+            })
+            st.success("Lead added successfully!")
+
+    st.subheader("Leads Table")
+    if st.session_state.leads_data:
+        df_leads = pd.DataFrame(st.session_state.leads_data)
+        st.dataframe(df_leads, use_container_width=True)
+        st.bar_chart(df_leads["Source"].value_counts())
+    else:
+        st.info("No leads recorded yet.")
+
+# --- 3. Sales Tab ---
+with tab_sales:
+    st.header("Sales & Payments (EGP)")
+    
+    with st.form("add_sale_form", clear_on_submit=True):
+        st.subheader("Record Sale")
+        s_client = st.text_input("Client Name")
+        s_service = st.text_input("Service / Product")
+        s_amount = st.number_input("Amount (EGP)", min_value=0.0, step=100.0)
+        s_status = st.selectbox("Status", ["Pending", "Paid"])
+        submit_sale = st.form_submit_button("Save Sale")
+        
+        if submit_sale and s_client and s_service and s_amount > 0:
+            new_id = f"S{int(datetime.now().timestamp())}"
+            date_str = datetime.now().strftime("%Y-%m-%d")
+            st.session_state.sales_data.append({
+                "ID": new_id, "Client": s_client, "Service": s_service, "Amount (EGP)": s_amount, "Status": s_status, "Date": date_str
+            })
+            st.success("Sale recorded successfully!")
+
+    st.subheader("Sales Table")
+    if st.session_state.sales_data:
+        df_sales = pd.DataFrame(st.session_state.sales_data)
+        st.dataframe(df_sales, use_container_width=True)
+        
+        # Calculate confirmed revenue
+        paid_mask = df_sales["Status"].str.lower() == "paid"
+        total_paid = df_sales.loc[paid_mask, "Amount (EGP)"].sum()
+        st.metric(label="Total Confirmed Revenue", value=f"{total_paid:,.0f} EGP")
+    else:
+        st.info("No sales recorded yet.")
